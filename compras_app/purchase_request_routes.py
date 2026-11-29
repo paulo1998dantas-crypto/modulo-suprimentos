@@ -61,10 +61,11 @@ def register(app, stock_request, get_user, can, login_required, feature_required
         user = get_user()
         can_edit_origin = bool(role_codes(user) & {"ADMIN", "PCP"} and can("suprimentos.work_order.manage"))
         can_submit = bool("PCP" in role_codes(user) and can("suprimentos.work_order.manage"))
+        can_buy = buyer_allowed(user, can)
         return render_template("purchase_requests.html", current_user=user, request_config={
             "api":"/api/erp/purchase-requests", "origin":"PCP",
             "can_submit":can_submit, "can_edit_origin":can_edit_origin,
-            "can_manage":buyer_allowed(user, can), "user_id":user.get("id"),
+            "can_manage":can_buy, "can_change_any_need_date":can_buy, "user_id":user.get("id"),
             "can_admin":"ADMIN" in role_codes(user),
             "csrf":csrf_token(), "purchases_url":"/?tab=gestao-oc"})
 
@@ -117,7 +118,7 @@ def register(app, stock_request, get_user, can, login_required, feature_required
                     if action in {"EDITAR_QUANTIDADE_ADMIN", "EXCLUIR_DEFINITIVO"}:
                         if "ADMIN" not in role_codes(user):
                             raise PermissionError("Somente ADMIN pode corrigir quantidades históricas ou excluir definitivamente.")
-                    elif not buyer_allowed(user,can) and action not in {"EDITAR", "EXCLUIR"}:
+                    elif not buyer_allowed(user,can) and action not in {"EDITAR", "EXCLUIR", "ALTERAR_DATA_NECESSIDADE"}:
                         raise PermissionError("Somente o comprador (ou administrador) pode tratar solicitações.")
                 elif "PCP" not in role_codes(user) or not can("suprimentos.work_order.manage"):
                     raise PermissionError("Somente usuários com o perfil PCP podem incluir solicitações de compra.")
