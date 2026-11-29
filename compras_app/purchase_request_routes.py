@@ -130,7 +130,10 @@ def register(app, stock_request, get_user, can, login_required, feature_required
             if request.method == "GET" and request.query_string:
                 path+="?"+request.query_string.decode("utf-8")
             result=stock_request(path, request.method, request.get_json(silent=True) or {} if request.method=="POST" else None)
-            return jsonify(result)
+            response = jsonify(result)
+            if suffix.endswith("/history"):
+                response.headers["Cache-Control"] = "no-store"
+            return response
         except PermissionError as exc:
             return jsonify(ok=False,error=str(exc)),403
         except (ValueError, TypeError) as exc:
