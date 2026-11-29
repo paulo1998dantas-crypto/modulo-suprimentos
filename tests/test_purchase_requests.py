@@ -41,13 +41,13 @@ class PurchaseRequestIntegrationTests(unittest.TestCase):
         text=response.get_data(as_text=True)
         self.assertIn("Criar O.C. com selecionadas",text)
         self.assertIn('"can_manage": true',text)
-        self.assertIn('"can_change_any_need_date": true',text)
+        self.assertIn('"can_change_request_dates": true',text)
         self.role("PCP")
         response=self.client.get("/erp/solicitacoes")
         self.assertNotIn("Preparar pedido das selecionadas",response.get_data(as_text=True))
         self.assertIn("Planejamento / PCP",response.get_data(as_text=True))
         self.assertIn("can_edit_origin",response.get_data(as_text=True))
-        self.assertIn('"can_change_any_need_date": false',response.get_data(as_text=True))
+        self.assertIn('"can_change_request_dates": false',response.get_data(as_text=True))
 
     def test_compact_screen_keeps_details_actions_and_excel_button(self):
         text = self.client.get("/erp/solicitacoes").get_data(as_text=True)
@@ -60,22 +60,24 @@ class PurchaseRequestIntegrationTests(unittest.TestCase):
         self.assertIn('id="pr-complete-dialog"', text)
         self.assertIn('id="pr-complete-order"', text)
         self.assertIn('id="pr-complete-date"', text)
-        self.assertIn('id="pr-need-date-dialog"', text)
-        self.assertIn("20261128-data-necessidade", text)
+        self.assertIn('id="pr-request-date-dialog"', text)
+        self.assertIn("20261128-editar-datas", text)
         self.role("ADMIN")
         self.assertIn('id="pr-admin-dialog"', self.client.get("/erp/solicitacoes").get_data(as_text=True))
 
-    def test_pcp_can_forward_due_date_change_to_stock_with_csrf(self):
+    def test_pcp_can_forward_request_date_changes_to_stock_with_csrf(self):
         self.role("PCP")
         path = "/api/erp/purchase-requests/"+self.id+"/action"
-        payload = {"action": "ALTERAR_DATA_NECESSIDADE", "version": 7, "needed_at": "2026-12-10"}
-        with patch.object(mod, "_erp_stock_request", return_value={"ok": True}) as proxy:
-            self.assertEqual(403, self.client.post(path, json=payload).status_code)
-            proxy.assert_not_called()
-            response = self.client.post(path, json=payload, headers={"X-CSRF-Token": "csrf"})
-            self.assertEqual(200, response.status_code)
-            self.assertEqual(("purchase-requests/"+self.id+"/action", "POST", payload),
-                             proxy.call_args.args)
+        for action, field in (("ALTERAR_DATA_NECESSIDADE", "needed_at"),
+                              ("ALTERAR_DATA_SOLICITACAO", "requested_on")):
+            payload = {"action": action, "version": 7, field: "2026-12-10"}
+            with self.subTest(action=action), patch.object(mod, "_erp_stock_request", return_value={"ok": True}) as proxy:
+                self.assertEqual(403, self.client.post(path, json=payload).status_code)
+                proxy.assert_not_called()
+                response = self.client.post(path, json=payload, headers={"X-CSRF-Token": "csrf"})
+                self.assertEqual(200, response.status_code)
+                self.assertEqual(("purchase-requests/"+self.id+"/action", "POST", payload),
+                                 proxy.call_args.args)
 
     def test_completion_preserves_buyer_permission_and_audited_action(self):
         payload = {"action": "ALOCAR_PEDIDO", "version": 7,
