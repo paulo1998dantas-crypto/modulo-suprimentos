@@ -66,6 +66,7 @@ def register(app, stock_request, get_user, can, login_required, feature_required
             "api":"/api/erp/purchase-requests", "origin":"PCP",
             "can_submit":can_submit, "can_edit_origin":can_edit_origin,
             "can_manage":can_buy, "can_change_request_dates":can_buy, "user_id":user.get("id"),
+            "can_link_closed_orders":can_buy,
             "can_admin":"ADMIN" in role_codes(user),
             "csrf":csrf_token(), "purchases_url":"/?tab=gestao-oc"})
 
@@ -105,12 +106,14 @@ def register(app, stock_request, get_user, can, login_required, feature_required
         if not user:
             return jsonify(ok=False,error="Autenticação obrigatória."),401
         try:
-            allowed_get = suffix in {"","options","notifications","work-orders"} or (
+            allowed_get = suffix in {"","options","notifications","work-orders","closed-orders"} or (
                 suffix.endswith(("/history", "/orders")) and len(suffix.split("/")) == 2)
             allowed_post = suffix == "" or (
                 suffix.endswith("/action") and len(suffix.split("/")) == 2)
             if (request.method == "GET" and not allowed_get) or (request.method == "POST" and not allowed_post):
                 return jsonify(ok=False,error="Operação inválida."),404
+            if suffix == "closed-orders" and not buyer_allowed(user, can):
+                raise PermissionError("Somente o comprador (ou administrador) pode consultar pedidos encerrados para vínculo.")
             if request.method == "POST":
                 check_csrf(request.headers.get("X-CSRF-Token"))
                 if suffix:

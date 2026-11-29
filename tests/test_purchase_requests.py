@@ -61,7 +61,8 @@ class PurchaseRequestIntegrationTests(unittest.TestCase):
         self.assertIn('id="pr-complete-order"', text)
         self.assertIn('id="pr-complete-date"', text)
         self.assertIn('id="pr-request-date-dialog"', text)
-        self.assertIn("20261128-datas-vigentes", text)
+        self.assertIn("20261128-oc-encerrada", text)
+        self.assertIn('id="pr-closed-order-dialog"', text)
         self.role("ADMIN")
         self.assertIn('id="pr-admin-dialog"', self.client.get("/erp/solicitacoes").get_data(as_text=True))
 
@@ -93,6 +94,24 @@ class PurchaseRequestIntegrationTests(unittest.TestCase):
                     self.assertEqual(payload, proxy.call_args.args[2])
                 else:
                     self.assertEqual(403, response.status_code)
+                    proxy.assert_not_called()
+
+    def test_closed_order_lookup_and_link_require_buyer(self):
+        path = "/api/erp/purchase-requests"
+        payload = {"action": "VINCULAR_OC_ENCERRADA", "version": 1,
+                   "purchase_order_id": str(uuid4()), "reason": "Referência"}
+        for role, expected in (("COMPRADOR", 200), ("PCP", 403)):
+            with self.subTest(role=role), patch.object(mod, "_erp_stock_request",
+                    return_value={"ok": True, "items": []}) as proxy:
+                self.role(role)
+                self.assertEqual(expected, self.client.get(path+"/closed-orders?q=173").status_code)
+                response = self.client.post(path+"/"+self.id+"/action", json=payload,
+                                            headers={"X-CSRF-Token": "csrf"})
+                self.assertEqual(expected, response.status_code)
+                if expected == 200:
+                    self.assertEqual("purchase-requests/closed-orders?q=173", proxy.call_args_list[0].args[0])
+                    self.assertEqual(payload, proxy.call_args.args[2])
+                else:
                     proxy.assert_not_called()
 
     def test_excel_proxy_forwards_filters_but_not_page(self):
