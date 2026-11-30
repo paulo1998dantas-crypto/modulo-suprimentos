@@ -17,7 +17,7 @@ const row = (overrides = {}) => ({id:'abcd1234-1234-1234-1234-123456789abc', sku
 function context() {
   const elements = new Map();
   const calls = [];
-  const ctx = vm.createContext({cfg:{can_manage:true}, completingRow:null, allocatingOrderRow:null,
+  const ctx = vm.createContext({cfg:{can_manage:true},requestDatesEditable:()=>true,completingRow:null, allocatingOrderRow:null,
     $:id => { if (!elements.has(id)) elements.set(id, new Element('div')); return elements.get(id); },
     node:(tag,text) => new Element(tag,text), button:(text,fn) => Object.assign(new Element('button',text),{onclick:fn}),
     qty:String, date:String, today:()=>'2026-10-19', page:1, total:1, rows:[], labels:{},

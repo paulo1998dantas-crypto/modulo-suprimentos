@@ -61,7 +61,7 @@ class PurchaseRequestIntegrationTests(unittest.TestCase):
         self.assertIn('id="pr-complete-order"', text)
         self.assertIn('id="pr-complete-date"', text)
         self.assertIn('id="pr-request-date-dialog"', text)
-        self.assertIn("20261128-oc-encerrada", text)
+        self.assertIn("20261129-horario-edicao", text)
         self.assertIn('id="pr-closed-order-dialog"', text)
         self.role("ADMIN")
         self.assertIn('id="pr-admin-dialog"', self.client.get("/erp/solicitacoes").get_data(as_text=True))
